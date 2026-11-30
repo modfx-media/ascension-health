@@ -28,8 +28,8 @@ import {
 import { getRelatedFromList } from "@/lib/ranked/map-post";
 import { BLOG_PUBLIC } from "@/lib/blog-visibility";
 import { getPublicBlogPost, getPublicBlogPosts } from "@/lib/cms/blog-posts";
+import { mergeCmsMetadata } from "@/lib/cms/mergeDesigned";
 import { withCmsMetadata } from "@/lib/cms/metadata";
-import { titleForTemplate } from "@/lib/cms/mergeDesigned";
 import { resolvePublicSiteOrigin } from "@/lib/cms/server-url";
 import { SITE } from "@/lib/navigation";
 
@@ -58,49 +58,53 @@ export async function generateMetadata({
   const post = await getPublicBlogPost(slug);
   if (!post) return { title: "Article not found" };
 
-  const canonical = `${SITE_URL}${BLOG_BASE}/${post.slug}/`;
-  const title = post.seo?.title ? titleForTemplate(post.seo.title) : post.title;
+  const path = `${BLOG_BASE}/${post.slug}/`;
+  const canonical = `${SITE_URL}${path}`;
   const description = post.seo?.description || post.excerpt;
   const cover =
     typeof post.cover.src === "string" ? post.cover.src : post.cover.src.src;
   const coverUrl = cover.startsWith("http") ? cover : `${SITE_URL}${cover}`;
 
-  const meta = await withCmsMetadata(`${BLOG_BASE}/${post.slug}/`, {
-    title,
-    description,
-    alternates: { canonical },
-    robots:
-      post.seo?.noIndex || post.seo?.noFollow
-        ? { index: !post.seo.noIndex, follow: !post.seo.noFollow }
-        : undefined,
-    openGraph: {
-      title,
-      description,
-      url: canonical,
-      type: "article",
-      siteName: "Ascension Health",
-      publishedTime: post.publishedAt,
-      modifiedTime: post.updatedAt ?? post.publishedAt,
-      authors: [post.author.name],
-      tags: post.tags,
-      images: [{ url: coverUrl, alt: post.cover.alt }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [coverUrl],
-    },
-  });
-  const openGraph = meta.openGraph;
-  return {
-    ...meta,
-    alternates: { ...meta.alternates, canonical },
-    openGraph:
-      openGraph && typeof openGraph === "object" && !Array.isArray(openGraph)
-        ? { ...openGraph, url: canonical }
-        : openGraph,
-  };
+  return withCmsMetadata(
+    path,
+    mergeCmsMetadata(
+      {
+        title: post.title,
+        description,
+        alternates: { canonical },
+        robots:
+          post.seo?.noIndex || post.seo?.noFollow
+            ? { index: !post.seo.noIndex, follow: !post.seo.noFollow }
+            : undefined,
+        openGraph: {
+          title: post.title,
+          description,
+          url: canonical,
+          type: "article",
+          siteName: "Ascension Health",
+          publishedTime: post.publishedAt,
+          modifiedTime: post.updatedAt ?? post.publishedAt,
+          authors: [post.author.name],
+          tags: post.tags,
+          images: [{ url: coverUrl, alt: post.cover.alt }],
+        },
+        twitter: {
+          card: "summary_large_image",
+          title: post.title,
+          description,
+          images: [coverUrl],
+        },
+      },
+      {
+        meta: {
+          title: post.seo?.title,
+          description: post.seo?.description,
+          canonicalUrl: post.seo?.canonicalUrl,
+        },
+      },
+      path,
+    ),
+  );
 }
 
 export default async function BlogPostPage({
