@@ -3,9 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Calendar, Clock } from "lucide-react";
+import { ArrowRight, Clock } from "lucide-react";
 import { Reveal } from "@/components/Motion";
-import { BLOG_BASE, formatPostDate, type BlogPost } from "@/lib/blog";
+import { BLOG_BASE, type BlogPost } from "@/lib/blog";
 
 export function BlogFilterGrid({
   posts,
@@ -87,11 +87,6 @@ function PostCard({ post }: { post: BlogPost }) {
       </div>
       <div className="flex flex-1 flex-col gap-3 p-6">
         <div className="flex items-center gap-3 text-[11px] uppercase tracking-widest text-slate-500">
-          <span className="inline-flex items-center gap-1">
-            <Calendar className="h-3 w-3" aria-hidden />
-            {formatPostDate(post.publishedAt)}
-          </span>
-          <span aria-hidden>·</span>
           <span className="inline-flex items-center gap-1">
             <Clock className="h-3 w-3" aria-hidden /> {post.readingMinutes} min
           </span>

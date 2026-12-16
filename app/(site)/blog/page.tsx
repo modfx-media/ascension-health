@@ -3,13 +3,12 @@ import { withCmsMetadata } from "@/lib/cms/metadata";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ArrowRight, Calendar, Clock, Search, Tag } from "lucide-react";
+import { ArrowRight, Clock, Search, Tag } from "lucide-react";
 import { PageHero, BottomCTA } from "@/components/InteriorPage";
 import { Reveal } from "@/components/Motion";
 import { BlogFilterGrid } from "@/components/BlogFilterGrid";
 import {
   BLOG_BASE,
-  formatPostDate,
   type BlogPost,
 } from "@/lib/blog";
 import { BLOG_PUBLIC } from "@/lib/blog-visibility";
@@ -144,10 +143,6 @@ function FeaturedCard({ post }: { post: BlogPost | undefined }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs uppercase tracking-widest text-slate-500">
           <span className="rounded-full bg-brand-50 px-3 py-1 font-semibold text-brand-700">
             {post.category}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Calendar className="h-3.5 w-3.5" aria-hidden />
-            {formatPostDate(post.publishedAt)}
           </span>
           <span className="inline-flex items-center gap-1">
             <Clock className="h-3.5 w-3.5" aria-hidden /> {post.readingMinutes}{" "}

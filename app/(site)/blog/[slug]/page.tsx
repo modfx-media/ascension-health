@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
-  Calendar,
   ChevronRight,
   Clock,
   Info,
@@ -20,7 +19,6 @@ import { AppointmentSidebar, BottomCTA } from "@/components/InteriorPage";
 import { Reveal } from "@/components/Motion";
 import {
   BLOG_BASE,
-  formatPostDate,
   getAllPosts,
   type BlogBlock,
   type BlogPost,
@@ -283,10 +281,6 @@ function ArticleHero({ post }: { post: BlogPost }) {
               <span className="inline-flex items-center gap-2">
                 <User className="h-3.5 w-3.5 text-accent" aria-hidden />
                 {post.author.name}
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <Calendar className="h-3.5 w-3.5 text-accent" aria-hidden />
-                {formatPostDate(post.publishedAt)}
               </span>
               <span className="inline-flex items-center gap-2">
                 <Clock className="h-3.5 w-3.5 text-accent" aria-hidden />
