@@ -128,6 +128,33 @@ export default function PrivacyPolicyPage() {
 
                 <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
                   <h3 className="font-display text-xl font-semibold text-slate-900">
+                    Microsoft Clarity
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-700">
+                    We partner with Microsoft Clarity and Microsoft Advertising
+                    to capture how you use and interact with our website through
+                    behavioral metrics, heatmaps, and session replay to improve
+                    and market our products and services. Website usage data is
+                    captured using first and third-party cookies and other
+                    tracking technologies to determine the popularity of products
+                    and services and online activity. Additionally, we use this
+                    information for site optimization, fraud and security
+                    purposes, and advertising. For more information about how
+                    Microsoft collects and uses your data, visit the{" "}
+                    <a
+                      href="https://privacy.microsoft.com/en-US/privacystatement"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-brand-700 hover:text-brand-800 underline underline-offset-2"
+                    >
+                      Microsoft Privacy Statement
+                    </a>
+                    .
+                  </p>
+                </div>
+
+                <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
+                  <h3 className="font-display text-xl font-semibold text-slate-900">
                     Contact Us
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-slate-700">
