@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import { ServiceSchema } from "@/components/seo/ServiceSchema";
@@ -70,7 +71,9 @@ const related = [
   { label: "Spinal Decompression", href: "/services/spinal-decompression/" },
 ];
 
-export default function TriggerPointInjectionsPage() {
+export const revalidate = 3600;
+
+function TriggerPointInjectionsPage() {
   return (
     <main className="bg-slate-50">
       <ServiceSchema
@@ -206,3 +209,5 @@ export default function TriggerPointInjectionsPage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/services/trigger-point-injections/", TriggerPointInjectionsPage);

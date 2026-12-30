@@ -1,6 +1,7 @@
 import type { GlobalConfig } from "payload";
 import { authenticated } from "../collections/access";
 import { globalVersions } from "../collections/versions";
+import { cmsAfterGlobalChange } from "../lib/cms/revalidate";
 
 export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
@@ -10,6 +11,9 @@ export const SiteSettings: GlobalConfig = {
     update: authenticated,
   },
   versions: globalVersions,
+  hooks: {
+    afterChange: [cmsAfterGlobalChange("site-settings")],
+  },
   fields: [
     { name: "siteName", type: "text" },
     { name: "tagline", type: "text" },

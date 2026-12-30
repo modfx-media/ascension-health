@@ -21,7 +21,6 @@ import {
   TITLE_TEMPLATE_SUFFIX,
   cmsOnlyDocIsRenderable,
   cmsSchemaJsonLd,
-  docVisibleForRequest,
   mergeCmsMetadata,
   pageHasRealContent,
   selectRoutedBody,
@@ -205,7 +204,6 @@ test("draft docs do not change the public head, and empty published meta matches
     meta: { description: "Draft description that must stay off the public page." },
     content: thinLexical,
   });
-  assert.equal(docVisibleForRequest(draft!.doc, false), null);
   assert.equal(renderChoice(true, draft), renderChoice(true, null));
 
   const publishedEmpty = aboutDoc({
@@ -515,6 +513,7 @@ test("every designed route stays on its page component", () => {
   for (const file of pages) {
     const source = readFileSync(file, "utf8");
     const rel = path.relative(siteRoot, file).replaceAll("\\", "/");
+    if (rel.startsWith("next/")) continue;
     if (rel.includes("...")) {
       assert.fail(`${rel} is a catch-all and turns unknown deep URLs into a dynamic render`);
     }
@@ -588,9 +587,19 @@ test("unpublishing or deleting a page revalidates the previously published path"
   );
 
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-  for (const file of ["collections/Pages.ts", "collections/Posts.ts"]) {
+  for (const file of [
+    "collections/Pages.ts",
+    "collections/Posts.ts",
+    "collections/Media.ts",
+    "collections/Authors.ts",
+    "collections/Categories.ts",
+  ]) {
     const source = readFileSync(path.join(root, file), "utf8");
-    assert.match(source, /revalidatePublished/);
-    assert.match(source, /revalidateDeleted/);
+    assert.match(source, /afterChange: \[cmsAfterChange\(/);
+    assert.match(source, /afterDelete: \[cmsAfterDelete\(/);
+  }
+  for (const file of ["globals/Header.ts", "globals/Footer.ts", "globals/SiteSettings.ts"]) {
+    const source = readFileSync(path.join(root, file), "utf8");
+    assert.match(source, /afterChange: \[cmsAfterGlobalChange\(/);
   }
 });

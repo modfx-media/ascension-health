@@ -11,7 +11,7 @@ import {
 } from "@/lib/pSEO-routing";
 import { safeSitemapEntries } from "@/lib/cms/queries";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 type ChangeFrequency = MetadataRoute.Sitemap[number]["changeFrequency"];
 

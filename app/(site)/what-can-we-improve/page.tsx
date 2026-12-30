@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import { MessageSquare, Heart, ShieldCheck, Sparkles } from "lucide-react";
@@ -45,7 +46,9 @@ const points = [
   },
 ];
 
-export default function WhatCanWeImprovePage() {
+export const revalidate = 3600;
+
+function WhatCanWeImprovePage() {
   return (
     <main className="bg-slate-50">
       <PageHero title="What Can We Improve?" />
@@ -117,3 +120,5 @@ export default function WhatCanWeImprovePage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/what-can-we-improve/", WhatCanWeImprovePage);

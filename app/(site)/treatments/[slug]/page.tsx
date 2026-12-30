@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import { notFound } from "next/navigation";
@@ -64,7 +65,9 @@ function detectCity(slug: string): PSEOCity | undefined {
   return undefined;
 }
 
-export default async function TreatmentPage({
+export const revalidate = 3600;
+
+async function TreatmentPage({
   params,
 }: {
   params: Promise<Params>;
@@ -134,3 +137,8 @@ export default async function TreatmentPage({
     />
   );
 }
+
+export default withCmsPageSchema(
+  async ({ params }: { params: Promise<Params> }) => `/treatments/${(await params).slug}/`,
+  TreatmentPage,
+);

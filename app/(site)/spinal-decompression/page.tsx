@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import { ServiceSchema } from "@/components/seo/ServiceSchema";
@@ -71,7 +72,9 @@ const relatedConditions = [
   { label: "Pain Relief", href: "/conditions-treated/pain-relief/" },
 ];
 
-export default function SpinalDecompressionPage() {
+export const revalidate = 3600;
+
+function SpinalDecompressionPage() {
   return (
     <main className="bg-slate-50">
       <ServiceSchema
@@ -208,3 +211,5 @@ export default function SpinalDecompressionPage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/spinal-decompression/", SpinalDecompressionPage);

@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -109,7 +110,9 @@ const SERVICE_META: Record<
   },
 };
 
-export default async function Home() {
+export const revalidate = 3600;
+
+async function Home() {
   const { meta } = await getDisplayedGoogleReviews();
 
   return (
@@ -1030,3 +1033,4 @@ function BottomCta() {
   );
 }
 
+export default withCmsPageSchema("/", Home);

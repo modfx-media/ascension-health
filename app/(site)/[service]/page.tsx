@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { CmsOnlyPage, cmsOnlyMetadata } from "@/components/cms/cmsOnly";
 import { withCmsMetadata } from "@/lib/cms/metadata";
@@ -60,7 +61,9 @@ export async function generateMetadata({
   );
 }
 
-export default async function CityHubPage({
+export const revalidate = 3600;
+
+async function CityHubPage({
   params,
 }: {
   params: Promise<Params>;
@@ -354,3 +357,8 @@ export default async function CityHubPage({
     </main>
   );
 }
+
+export default withCmsPageSchema(
+  async ({ params }: { params: Promise<Params> }) => `/${(await params).service}/`,
+  CityHubPage,
+);

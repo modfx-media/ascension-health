@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import {
@@ -59,7 +60,9 @@ const ssaTips = [
   },
 ];
 
-export default function AccessibilityPage() {
+export const revalidate = 3600;
+
+function AccessibilityPage() {
   return (
     <main className="bg-slate-50">
       <PageHero title="Accessibility" />
@@ -173,3 +176,5 @@ export default function AccessibilityPage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/accessibility/", AccessibilityPage);

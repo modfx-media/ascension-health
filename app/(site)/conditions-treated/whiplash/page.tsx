@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import { ConditionStub } from "@/components/ConditionStub";
@@ -11,7 +12,9 @@ export async function generateMetadata(): Promise<Metadata> {
 });
 }
 
-export default function Page() {
+export const revalidate = 3600;
+
+function Page() {
   return (
     <ConditionStub
       title="Whiplash"
@@ -20,3 +23,5 @@ export default function Page() {
     />
   );
 }
+
+export default withCmsPageSchema("/conditions-treated/whiplash/", Page);

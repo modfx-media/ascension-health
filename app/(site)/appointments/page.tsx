@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import Link from "next/link";
@@ -35,7 +36,9 @@ export async function generateMetadata(): Promise<Metadata> {
 });
 }
 
-export default function AppointmentsPage() {
+export const revalidate = 3600;
+
+function AppointmentsPage() {
   return (
     <main className="bg-slate-50">
       <PageHero title="Appointments" />
@@ -181,4 +184,4 @@ export default function AppointmentsPage() {
   );
 }
 
-
+export default withCmsPageSchema("/appointments/", AppointmentsPage);

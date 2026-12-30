@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import { ServiceSchema } from "@/components/seo/ServiceSchema";
@@ -81,7 +82,9 @@ const related = [
   { label: "GAINSWave®", href: "/services/gainswave/" },
 ];
 
-export default function NutritionalIVsPage() {
+export const revalidate = 3600;
+
+function NutritionalIVsPage() {
   return (
     <main className="bg-slate-50">
       <ServiceSchema
@@ -235,3 +238,5 @@ export default function NutritionalIVsPage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/services/nutritional-ivs/", NutritionalIVsPage);

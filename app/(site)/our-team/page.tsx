@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import Link from "next/link";
@@ -64,7 +65,9 @@ const values = [
   },
 ];
 
-export default function OurTeamPage() {
+export const revalidate = 3600;
+
+function OurTeamPage() {
   return (
     <main className="bg-slate-50">
       <PageHero title="Our Team" parent={{ label: "About", href: "/about/" }} />
@@ -207,3 +210,5 @@ export default function OurTeamPage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/our-team/", OurTeamPage);

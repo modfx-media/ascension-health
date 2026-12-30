@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import Link from "next/link";
@@ -14,8 +15,6 @@ import {
 import { BLOG_PUBLIC } from "@/lib/blog-visibility";
 import { getPublicBlogPosts } from "@/lib/cms/blog-posts";
 import { resolvePublicSiteOrigin } from "@/lib/cms/server-url";
-
-export const revalidate = 300;
 
 const BLOG_DESCRIPTION =
   "Insights from Ascension Health on chiropractic care, hormone health, weight loss, and pain-free living in Fernley, NV and Northern Nevada.";
@@ -40,7 +39,9 @@ export async function generateMetadata(): Promise<Metadata> {
 });
 }
 
-export default async function BlogIndexPage() {
+export const revalidate = 3600;
+
+async function BlogIndexPage() {
   if (!BLOG_PUBLIC) notFound();
   const posts = await getPublicBlogPosts();
   const featured = posts[0];
@@ -214,3 +215,5 @@ function EmptyState() {
     </div>
   );
 }
+
+export default withCmsPageSchema("/blog/", BlogIndexPage);

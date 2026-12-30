@@ -1,6 +1,7 @@
 import type { GlobalConfig } from "payload";
 import { authenticated } from "../collections/access";
 import { globalVersions } from "../collections/versions";
+import { cmsAfterGlobalChange } from "../lib/cms/revalidate";
 
 export const Footer: GlobalConfig = {
   slug: "footer",
@@ -10,6 +11,9 @@ export const Footer: GlobalConfig = {
     update: authenticated,
   },
   versions: globalVersions,
+  hooks: {
+    afterChange: [cmsAfterGlobalChange("footer")],
+  },
   fields: [
     {
       name: "blurb",

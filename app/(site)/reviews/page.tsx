@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import { PageHero, BottomCTA } from "@/components/InteriorPage";
@@ -13,7 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
 });
 }
 
-export default function ReviewsPage() {
+export const revalidate = 3600;
+
+function ReviewsPage() {
   return (
     <>
       <PageHero title="Google Reviews" />
@@ -37,3 +40,5 @@ export default function ReviewsPage() {
     </>
   );
 }
+
+export default withCmsPageSchema("/reviews/", ReviewsPage);

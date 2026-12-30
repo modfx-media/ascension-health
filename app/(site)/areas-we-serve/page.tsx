@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import Link from "next/link";
@@ -37,7 +38,9 @@ const CITIES = [...PSEO_TARGET_CITIES].sort((a, b) =>
   a.name.localeCompare(b.name)
 );
 
-export default function AreasWeServePage() {
+export const revalidate = 3600;
+
+function AreasWeServePage() {
   return (
     <main className="bg-slate-50">
       {/* ─── HERO ─── */}
@@ -299,3 +302,5 @@ export default function AreasWeServePage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/areas-we-serve/", AreasWeServePage);

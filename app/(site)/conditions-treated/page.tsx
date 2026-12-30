@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import { HeartPulse, Phone } from "lucide-react";
@@ -32,7 +33,9 @@ export async function generateMetadata(): Promise<Metadata> {
 });
 }
 
-export default function ConditionsTreatedPage() {
+export const revalidate = 3600;
+
+function ConditionsTreatedPage() {
   return (
     <main className="bg-slate-50">
       <PageHero title="Conditions Treated" />
@@ -129,3 +132,5 @@ export default function ConditionsTreatedPage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/conditions-treated/", ConditionsTreatedPage);

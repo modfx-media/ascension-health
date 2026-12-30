@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import { ShieldCheck } from "lucide-react";
@@ -80,7 +81,9 @@ const sections = [
   },
 ];
 
-export default function PrivacyPolicyPage() {
+export const revalidate = 3600;
+
+function PrivacyPolicyPage() {
   return (
     <main className="bg-slate-50">
       <PageHero title="Privacy Policy" />
@@ -182,3 +185,5 @@ export default function PrivacyPolicyPage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/privacy-policy/", PrivacyPolicyPage);
