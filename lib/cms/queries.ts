@@ -5,7 +5,6 @@ import { BLOG_PUBLIC } from "@/lib/blog-visibility";
 import { blogSlugFromLookup } from "./blog-post-map";
 import { CMS_CACHE_TAG, CMS_COLLECTION_TAGS, CMS_REVALIDATE_SECONDS, plainCmsValue } from "./cache";
 import { normalizePath } from "./path";
-import { withCMS } from "./safe";
 
 export type CmsSeo = {
   title?: string | null;
@@ -197,8 +196,13 @@ export async function getPublishedSitemapPaths(): Promise<SitemapCmsEntry[]> {
   return cachedSitemapPaths();
 }
 
+/**
+ * Sitemap CMS URLs and exclusion rules. Throws on failure so a regeneration
+ * cannot replace the previous sitemap with a list missing CMS pages, posts,
+ * noindex flags, or excludeFromSitemap rules.
+ */
 export async function safeSitemapEntries(): Promise<SitemapCmsEntry[]> {
-  return withCMS(() => getPublishedSitemapPaths(), []);
+  return getPublishedSitemapPaths();
 }
 
 type HeaderDoc = {
