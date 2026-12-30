@@ -12,12 +12,13 @@ function read(rel: string): string {
   return readFileSync(path.join(root, rel), "utf8");
 }
 
-test("CMS fallback path calls connection() except during next build", () => {
+test("CMS fallback path returns designed fallback without connection()", () => {
   const source = read("lib/cms/safe.ts");
   assert.match(source, /unstable_cache|falling back/);
-  assert.match(source, /await connection\(\)/);
-  assert.match(source, /phase-production-build/);
-  assert.match(source, /if \(!isProductionBuild\(\)\) \{\s*await connection\(\);/);
+  assert.doesNotMatch(source, /from\s+["']next\/server["']/);
+  assert.doesNotMatch(source, /await connection\(\)/);
+  assert.match(source, /withCMS[\s\S]*return fallback/);
+  assert.match(source, /unstable_rethrow/);
 });
 
 test("cached CMS readers throw instead of returning fallbacks", () => {
@@ -30,13 +31,14 @@ test("cached CMS readers throw instead of returning fallbacks", () => {
   assert.match(posts, /mergedPosts\(true\)/);
 });
 
-test("sitemap uses strict CMS and blog reads and only falls back at build", () => {
+test("sitemap uses last-good data and never throws or uses isProductionBuild", () => {
   const source = read("app/sitemap.ts");
   assert.match(source, /getIndexableBlogPosts/);
   assert.match(source, /getPublishedSitemapPaths/);
-  assert.match(source, /if \(isProductionBuild\(\)\) return localBlogSlugs\(\)/);
-  assert.match(source, /if \(isProductionBuild\(\)\) return \[\]/);
-  assert.match(source, /throw error/);
+  assert.match(source, /lastGoodBlogSlugs/);
+  assert.match(source, /lastGoodCmsEntries/);
+  assert.doesNotMatch(source, /throw error/);
+  assert.doesNotMatch(source, /isProductionBuild/);
   assert.doesNotMatch(source, /safeSitemapEntries/);
   assert.doesNotMatch(source, /\.catch\(\(\) =>/);
 });
@@ -47,13 +49,15 @@ test("CMS-only routes throw on lookup errors instead of caching a 404", () => {
   assert.match(source, /throw error/);
   assert.match(source, /if \(!doc\) notFound\(\)/);
   assert.doesNotMatch(source, /withCMS\(/);
+  assert.doesNotMatch(source, /isProductionBuild/);
 });
 
-test("Google reviews fallback calls connection() and cached fetch throws", () => {
+test("Google reviews uses Blob snapshot and cached fetch throws without connection()", () => {
   const source = read("lib/google-reviews.ts");
   assert.match(source, /unstable_cache\(\s*fetchLiveGoogleReviews/);
   assert.match(source, /AbortSignal\.timeout\(PLACES_TIMEOUT_MS\)/);
-  assert.match(source, /await connection\(\)/);
+  assert.doesNotMatch(source, /await connection\(\)/);
+  assert.match(source, /cache\/google-reviews-last-good\.json/);
   assert.match(source, /REVIEWS_REVALIDATE_SECONDS = 60 \* 60 \* 24/);
   assert.doesNotMatch(source, /if \(!response\.ok \|\| data\.error\) \{\s*console\.error[\s\S]*return fallbackPayload/);
 });
@@ -117,4 +121,3 @@ test("fetchLiveGoogleReviews throws when the review count field is missing", asy
     else delete process.env.GOOGLE_PLACES_API_KEY;
   }
 });
-

@@ -14,9 +14,6 @@ const DYNAMIC_ROUTE_ALLOWLIST = [
   "app/(site)/next/draft/",
 ];
 
-/** Fallback-only `connection()` so a failed CMS read is not stored in the ISR cache. */
-const CONNECTION_FALLBACK_ALLOWLIST = ["lib/cms/safe.ts"];
-
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const full = path.join(dir, entry);
@@ -34,21 +31,13 @@ test("public render path reads no request-time APIs", () => {
     path.join(root, "app/sitemap.ts"),
     path.join(root, "app/robots.ts"),
     path.join(root, "proxy.ts"),
+    path.join(root, "lib/google-reviews.ts"),
   ];
 
   for (const file of scanned) {
     const rel = path.relative(root, file).replaceAll("\\", "/");
     if (DYNAMIC_ROUTE_ALLOWLIST.some((prefix) => rel.startsWith(prefix))) continue;
     const source = readFileSync(file, "utf8");
-    if (CONNECTION_FALLBACK_ALLOWLIST.includes(rel)) {
-      assert.match(source, /await connection\(\)/, `${rel} must call connection() on the fallback path`);
-      assert.match(
-        source,
-        /if \(!isProductionBuild\(\)\) \{\s*await connection\(\);/,
-        `${rel} must skip connection() during next build`,
-      );
-      continue;
-    }
     assert.doesNotMatch(source, DYNAMIC_API, `${rel} must not read request-time APIs on public routes`);
   }
 });

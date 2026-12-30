@@ -10,7 +10,7 @@ import {
   SITE_URL,
 } from "@/lib/pSEO-routing";
 import { getPublishedSitemapPaths, type SitemapCmsEntry } from "@/lib/cms/queries";
-import { cmsConfiguredForRequest, isProductionBuild } from "@/lib/cms/safe";
+import { cmsConfiguredForRequest } from "@/lib/cms/safe";
 
 export const revalidate = 3600;
 
@@ -83,6 +83,10 @@ const CITY_HUB_ENTRIES: Entry[] = PSEO_TARGET_CITIES.map((c) => ({
   changeFrequency: "monthly" as const,
 }));
 
+// Module-level last-good copies kept by the server instance from the last successful read (including build).
+let lastGoodBlogSlugs: string[] | null = null;
+let lastGoodCmsEntries: SitemapCmsEntry[] | null = null;
+
 function buildPseoEntries(): Entry[] {
   const entries: Entry[] = [];
 
@@ -131,20 +135,24 @@ function localBlogSlugs(): string[] {
 async function sitemapBlogSlugs(): Promise<string[]> {
   try {
     const posts = await getIndexableBlogPosts();
-    return posts.map((post) => post.slug);
+    const slugs = posts.map((post) => post.slug);
+    lastGoodBlogSlugs = slugs;
+    return slugs;
   } catch (error) {
-    if (isProductionBuild()) return localBlogSlugs();
-    throw error;
+    console.error("[sitemap] blog slug read failed, using last-good or local fallback", error);
+    return lastGoodBlogSlugs ?? localBlogSlugs();
   }
 }
 
 async function sitemapCmsEntries(): Promise<SitemapCmsEntry[]> {
   if (!cmsConfiguredForRequest()) return [];
   try {
-    return await getPublishedSitemapPaths();
+    const entries = await getPublishedSitemapPaths();
+    lastGoodCmsEntries = entries;
+    return entries;
   } catch (error) {
-    if (isProductionBuild()) return [];
-    throw error;
+    console.error("[sitemap] CMS sitemap read failed, using last-good or empty fallback", error);
+    return lastGoodCmsEntries ?? [];
   }
 }
 

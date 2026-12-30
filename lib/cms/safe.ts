@@ -1,5 +1,4 @@
 import { unstable_rethrow } from "next/navigation";
-import { connection } from "next/server";
 
 import { databaseUrl } from "./required-env";
 
@@ -44,11 +43,12 @@ export async function readCMS<T>(fn: () => Promise<T>): Promise<T> {
  * Serve the designed fallback after a CMS failure without writing that
  * fallback into the ISR/data cache.
  *
- * Cached reads throw. At runtime this calls `connection()` and returns the
- * fallback for the current request only, so ISR regeneration fails and Next
- * keeps the last good page. During `next build`, the fallback is returned
- * directly so a build with an unreachable database still succeeds; the
- * existing hourly ISR and on-demand revalidation refresh that page later.
+ * Cached reads throw so a failed background revalidation keeps the stale
+ * last-good data in the Next data cache. At runtime (or during `next build`)
+ * the fallback is returned directly with no dynamic API call, so a CMS failure
+ * never switches a route from static to dynamic and never 500s a page that has
+ * designed content. The existing hourly ISR and on-demand revalidation refresh
+ * the page later.
  */
 export async function withCMS<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
   if (!cmsConfigured()) return fallback;
@@ -58,9 +58,6 @@ export async function withCMS<T>(fn: () => Promise<T>, fallback: T): Promise<T> 
     unstable_rethrow(error);
     const message = error instanceof Error ? error.message : "cms error";
     console.error(`[cms] falling back: ${message}`);
-    if (!isProductionBuild()) {
-      await connection();
-    }
     return fallback;
   }
 }

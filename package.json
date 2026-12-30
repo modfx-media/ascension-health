@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test lib/cms/mergeDesigned.test.ts lib/cms/blog-post-map.test.ts lib/cms/public-static.test.ts lib/cms/last-good-cache.test.ts",
+    "test": "node --experimental-test-module-mocks --import tsx --test lib/cms/mergeDesigned.test.ts lib/cms/blog-post-map.test.ts lib/cms/public-static.test.ts lib/cms/last-good-cache.test.ts lib/google-reviews-snapshot.test.ts",
     "generate:types": "payload generate:types",
     "generate:importmap": "payload generate:importmap",
     "cms:export": "tsx scripts/export-content.ts",
