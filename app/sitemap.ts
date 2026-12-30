@@ -9,7 +9,8 @@ import {
   PSEO_TREATMENT_PAGES,
   SITE_URL,
 } from "@/lib/pSEO-routing";
-import { safeSitemapEntries } from "@/lib/cms/queries";
+import { getPublishedSitemapPaths, type SitemapCmsEntry } from "@/lib/cms/queries";
+import { cmsConfiguredForRequest, isProductionBuild } from "@/lib/cms/safe";
 
 export const revalidate = 3600;
 
@@ -121,18 +122,36 @@ function buildPseoEntries(): Entry[] {
   return entries;
 }
 
+function localBlogSlugs(): string[] {
+  return getAllPosts()
+    .filter((post) => !isFuturePublished(post.publishedAt))
+    .map((post) => post.slug);
+}
+
+async function sitemapBlogSlugs(): Promise<string[]> {
+  try {
+    const posts = await getIndexableBlogPosts();
+    return posts.map((post) => post.slug);
+  } catch (error) {
+    if (isProductionBuild()) return localBlogSlugs();
+    throw error;
+  }
+}
+
+async function sitemapCmsEntries(): Promise<SitemapCmsEntry[]> {
+  if (!cmsConfiguredForRequest()) return [];
+  try {
+    return await getPublishedSitemapPaths();
+  } catch (error) {
+    if (isProductionBuild()) return [];
+    throw error;
+  }
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date();
 
-  const slugs = BLOG_PUBLIC
-    ? await getIndexableBlogPosts()
-        .then((posts) => posts.map((post) => post.slug))
-        .catch(() =>
-          getAllPosts()
-            .filter((post) => !isFuturePublished(post.publishedAt))
-            .map((post) => post.slug),
-        )
-    : [];
+  const slugs = BLOG_PUBLIC ? await sitemapBlogSlugs() : [];
   const blogEntries: Entry[] = slugs.map((slug) => ({
     path: `/blog/${slug}/`,
     priority: 0.7,
@@ -152,7 +171,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (!prev || e.priority > prev.priority) seen.set(e.path, e);
   }
 
-  const cmsEntries = await safeSitemapEntries();
+  const cmsEntries = await sitemapCmsEntries();
   for (const e of cmsEntries) {
     if (!seen.has(e.path)) seen.set(e.path, e);
   }

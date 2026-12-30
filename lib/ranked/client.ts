@@ -129,7 +129,7 @@ export async function resolveThisSiteProject(): Promise<{
 }> {
   if (!hasRankedApiKey()) return { project: null, reason: "missing_key" }
 
-  const projects = await listRankedProjects().catch(() => [])
+  const projects = await listRankedProjects()
   const local = projects.filter(projectBelongsToThisSite)
   const configuredId = rankedConfig().projectId
   const configured = configuredId

@@ -28,7 +28,7 @@ async function pingRemoteCron(
 }
 
 export async function syncAllRankedSites() {
-  const projects = hasRankedApiKey() ? await listRankedProjects().catch(() => []) : []
+  const projects = hasRankedApiKey() ? await listRankedProjects() : []
   const thisSiteId = await resolveThisSiteProjectId()
   const targets = getRankedSiteTargets(thisSiteId ?? undefined)
   const mappedIds = new Set(targets.map((t) => t.projectId))

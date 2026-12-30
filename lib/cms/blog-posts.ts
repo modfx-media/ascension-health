@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { getAllPosts, type BlogPost } from "@/lib/blog";
 import { CMS_CACHE_TAG, CMS_COLLECTION_TAGS, CMS_REVALIDATE_SECONDS, plainCmsValue } from "./cache";
 import { getPayloadClient } from "./queries";
-import { withCMS } from "./safe";
+import { cmsConfiguredForRequest, withCMS } from "./safe";
 import {
   blogSlugFromLookup,
   isFuturePublished,
@@ -43,8 +43,14 @@ async function loadPayloadPosts(): Promise<PayloadPostLike[]> {
   return withCMS(() => cachedPublishedPosts(), []);
 }
 
-async function mergedPosts(): Promise<PublishedBlogPost[]> {
-  const docs = await loadPayloadPosts();
+/** Throws on CMS failure so callers such as the sitemap never cache a partial list. */
+async function loadPayloadPostsStrict(): Promise<PayloadPostLike[]> {
+  if (!cmsConfiguredForRequest()) return [];
+  return cachedPublishedPosts();
+}
+
+async function mergedPosts(strict = false): Promise<PublishedBlogPost[]> {
+  const docs = strict ? await loadPayloadPostsStrict() : await loadPayloadPosts();
   const now = new Date();
   const payloadPosts = docs
     .map((doc) => payloadDocToBlogPost(doc))
@@ -68,6 +74,6 @@ export async function getPublicBlogPost(slugOrPath: string): Promise<PublishedBl
 
 /** Sitemap entries: published, already live, and not marked noindex / excluded. */
 export async function getIndexableBlogPosts(): Promise<BlogPost[]> {
-  const posts = await mergedPosts();
+  const posts = await mergedPosts(true);
   return posts.filter(isIndexableBlogPost);
 }

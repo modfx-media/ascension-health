@@ -4,14 +4,22 @@ import { notFound } from "next/navigation";
 import { isDesignedPath } from "@/lib/cms/designed-routes";
 import { mergeCmsMetadata, pageHasRealContent } from "@/lib/cms/mergeDesigned";
 import { findDocForMetadata, type CmsDoc } from "@/lib/cms/queries";
-import { withCMS } from "@/lib/cms/safe";
+import { cmsConfiguredForRequest, isProductionBuild, readCMS } from "@/lib/cms/safe";
 import { CMSPageView } from "./CMSPageView";
 
 async function loadRenderableDoc(path: string): Promise<CmsDoc | null> {
   if (isDesignedPath(path)) return null;
-  const doc = await withCMS(() => findDocForMetadata(path), null);
-  if (!doc || !pageHasRealContent(doc)) return null;
-  return doc;
+  if (!cmsConfiguredForRequest()) return null;
+  try {
+    const doc = await readCMS(() => findDocForMetadata(path));
+    if (!doc || !pageHasRealContent(doc)) return null;
+    return doc;
+  } catch (error) {
+    // A lookup error is not a missing document. Throwing keeps a 404 out of
+    // the ISR cache; during `next build` return null so the build can finish.
+    if (isProductionBuild()) return null;
+    throw error;
+  }
 }
 
 export async function cmsOnlyMetadata(path: string): Promise<Metadata> {
