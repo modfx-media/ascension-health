@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import Link from "next/link";
@@ -149,7 +150,9 @@ function ldJson(payload: unknown): string {
   return JSON.stringify(payload).replace(/</g, "\\u003c");
 }
 
-export default function EugeneAutoAccidentPage() {
+export const revalidate = 3600;
+
+function EugeneAutoAccidentPage() {
   return (
     <main className="bg-slate-50">
       <script
@@ -511,3 +514,5 @@ export default function EugeneAutoAccidentPage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/eugene-or/", EugeneAutoAccidentPage);

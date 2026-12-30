@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import Link from "next/link";
@@ -84,7 +85,9 @@ const faqs = [
   },
 ];
 
-export default function NewPatientsPage() {
+export const revalidate = 3600;
+
+function NewPatientsPage() {
   return (
     <main className="bg-slate-50">
       <PageHero title="New Patients" />
@@ -262,3 +265,5 @@ export default function NewPatientsPage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/new-patients/", NewPatientsPage);

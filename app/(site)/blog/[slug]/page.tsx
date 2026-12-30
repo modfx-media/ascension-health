@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -31,7 +32,7 @@ import { withCmsMetadata } from "@/lib/cms/metadata";
 import { resolvePublicSiteOrigin } from "@/lib/cms/server-url";
 import { SITE } from "@/lib/navigation";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 export const dynamicParams = true;
 
 const SITE_URL = resolvePublicSiteOrigin();
@@ -105,7 +106,7 @@ export async function generateMetadata({
   );
 }
 
-export default async function BlogPostPage({
+async function BlogPostPage({
   params,
 }: {
   params: Promise<RouteParams>;
@@ -717,3 +718,8 @@ function LinkedInIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+export default withCmsPageSchema(
+  async ({ params }: { params: Promise<RouteParams> }) => `${BLOG_BASE}/${(await params).slug}/`,
+  BlogPostPage,
+);

@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import { ServiceSchema } from "@/components/seo/ServiceSchema";
@@ -48,7 +49,9 @@ const related = [
   { label: "Chiropractic Care", href: "/services/chiropractic-care/" },
 ];
 
-export default function SportsInjuriesPage() {
+export const revalidate = 3600;
+
+function SportsInjuriesPage() {
   return (
     <main className="bg-slate-50">
       <ServiceSchema
@@ -138,3 +141,5 @@ export default function SportsInjuriesPage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/sports-injuries/", SportsInjuriesPage);

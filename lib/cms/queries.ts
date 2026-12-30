@@ -1,9 +1,9 @@
-import { draftMode } from "next/headers";
-import { getPayload, type Payload } from "payload";
+import { unstable_cache } from "next/cache";
+import { getPayload, type Payload, type Where } from "payload";
 import config from "@payload-config";
 import { BLOG_PUBLIC } from "@/lib/blog-visibility";
 import { blogSlugFromLookup } from "./blog-post-map";
-import { docVisibleForRequest } from "./mergeDesigned";
+import { CMS_CACHE_TAG, CMS_COLLECTION_TAGS, CMS_REVALIDATE_SECONDS, plainCmsValue } from "./cache";
 import { normalizePath } from "./path";
 import { withCMS } from "./safe";
 
@@ -43,50 +43,43 @@ export function getPayloadClient(): Promise<Payload> {
   return payloadClient;
 }
 
-async function readDraftMode(): Promise<boolean> {
-  try {
-    const draft = await draftMode();
-    return draft.isEnabled;
-  } catch {
-    return false;
-  }
-}
-
 export function isHiddenBlogPath(path: string): boolean {
   if (BLOG_PUBLIC) return false;
   return path === "/blog/" || path.startsWith("/blog/");
 }
 
-function visibleDoc(doc: CmsDoc | null | undefined, draft: boolean): CmsDoc | null {
-  return docVisibleForRequest(doc, draft);
+function isBlogPostPath(path: string): boolean {
+  return path.startsWith("/blog/") && path !== "/blog/";
 }
 
-async function findOne(
-  collection: "pages" | "posts",
-  path: string,
-  draft: boolean,
-): Promise<CmsDoc | null> {
+function blogPostWhere(normalized: string): Where {
+  const bare = normalized.length > 1 ? normalized.replace(/\/$/, "") : normalized;
+  return {
+    or: [
+      { slug: { equals: blogSlugFromLookup(normalized) } },
+      { path: { equals: normalized } },
+      { path: { equals: bare } },
+    ],
+  };
+}
+
+async function findPublishedPage(path: string): Promise<CmsDoc | null> {
   const payload = await getPayloadClient();
   const result = await payload.find({
-    collection,
+    collection: "pages",
     depth: 1,
-    draft,
+    draft: false,
     limit: 1,
-    overrideAccess: draft,
+    overrideAccess: false,
     pagination: false,
     where: {
-      path: {
-        equals: path,
-      },
+      and: [{ path: { equals: path } }, { _status: { equals: "published" } }],
     },
   });
-  return visibleDoc((result.docs[0] as CmsDoc | undefined) ?? null, draft);
+  return (result.docs[0] as CmsDoc | undefined) ?? null;
 }
 
-async function findBlogPost(path: string, draft: boolean): Promise<CmsDoc | null> {
-  const normalized = normalizePath(path);
-  const bare = normalized.length > 1 ? normalized.replace(/\/$/, "") : normalized;
-  const slug = blogSlugFromLookup(normalized);
+async function findPublishedBlogPost(path: string): Promise<CmsDoc | null> {
   const payload = await getPayloadClient();
   const result = await payload.find({
     collection: "posts",
@@ -96,31 +89,56 @@ async function findBlogPost(path: string, draft: boolean): Promise<CmsDoc | null
     overrideAccess: false,
     pagination: false,
     where: {
-      or: [
-        { slug: { equals: slug } },
-        { path: { equals: normalized } },
-        { path: { equals: bare } },
-      ],
+      and: [blogPostWhere(path), { _status: { equals: "published" } }],
     },
   });
-  return visibleDoc((result.docs[0] as CmsDoc | undefined) ?? null, draft);
+  return (result.docs[0] as CmsDoc | undefined) ?? null;
 }
 
-export async function findPublishedOverlay(path: string): Promise<CmsDoc | null> {
-  const normalized = normalizePath(path);
+async function readPublishedOverlay(normalized: string): Promise<CmsDoc | null> {
   if (isHiddenBlogPath(normalized)) return null;
-  const draft = await readDraftMode();
-  if (normalized.startsWith("/blog/") && normalized !== "/blog/") {
-    return findBlogPost(normalized, draft);
-  }
-  const page = await findOne("pages", normalized, draft);
-  if (page) return page;
-  if (BLOG_PUBLIC && normalized === "/blog/") return null;
-  return page;
+  if (isBlogPostPath(normalized)) return plainCmsValue(await findPublishedBlogPost(normalized));
+  return plainCmsValue(await findPublishedPage(normalized));
 }
+
+const cachedPublishedOverlay = unstable_cache(
+  (normalized: string) => readPublishedOverlay(normalized),
+  ["cms-published-overlay"],
+  {
+    revalidate: CMS_REVALIDATE_SECONDS,
+    tags: [CMS_CACHE_TAG, CMS_COLLECTION_TAGS.pages, CMS_COLLECTION_TAGS.posts],
+  },
+);
 
 export async function findDocForMetadata(path: string): Promise<CmsDoc | null> {
-  return findPublishedOverlay(path);
+  return cachedPublishedOverlay(normalizePath(path));
+}
+
+/**
+ * Draft lookup for the dynamic preview route only. Public pages never call this.
+ * Access is bypassed because the preview cookie is only issued to an authenticated editor.
+ */
+export async function findDraftDocForPreview(path: string): Promise<CmsDoc | null> {
+  const normalized = normalizePath(path);
+  const payload = await getPayloadClient();
+  const isPost = isBlogPostPath(normalized);
+  const result = await payload.find({
+    collection: isPost ? "posts" : "pages",
+    depth: 1,
+    draft: true,
+    limit: 1,
+    overrideAccess: true,
+    pagination: false,
+    where: isPost
+      ? blogPostWhere(normalized)
+      : {
+          or: [
+            { path: { equals: normalized } },
+            { path: { equals: normalized.length > 1 ? normalized.replace(/\/$/, "") : normalized } },
+          ],
+        },
+  });
+  return (result.docs[0] as CmsDoc | undefined) ?? null;
 }
 
 export type SitemapCmsEntry = {
@@ -133,20 +151,24 @@ function skippedBySeo(doc: CmsDoc): boolean {
   return Boolean(doc.meta?.noIndex || doc.meta?.excludeFromSitemap);
 }
 
-export async function getPublishedSitemapPaths(): Promise<SitemapCmsEntry[]> {
+async function readPublishedSitemapPaths(): Promise<SitemapCmsEntry[]> {
   const payload = await getPayloadClient();
   const [pages, posts] = await Promise.all([
     payload.find({
       collection: "pages",
       depth: 0,
+      draft: false,
       limit: 1000,
+      overrideAccess: false,
       pagination: false,
       where: { _status: { equals: "published" } },
     }),
     payload.find({
       collection: "posts",
       depth: 0,
+      draft: false,
       limit: 1000,
+      overrideAccess: false,
       pagination: false,
       where: { _status: { equals: "published" } },
     }),
@@ -163,7 +185,16 @@ export async function getPublishedSitemapPaths(): Promise<SitemapCmsEntry[]> {
       changeFrequency: path.startsWith("/blog/") ? "weekly" : "monthly",
     });
   }
-  return entries;
+  return plainCmsValue(entries);
+}
+
+const cachedSitemapPaths = unstable_cache(readPublishedSitemapPaths, ["cms-sitemap-paths"], {
+  revalidate: CMS_REVALIDATE_SECONDS,
+  tags: [CMS_CACHE_TAG, CMS_COLLECTION_TAGS.pages, CMS_COLLECTION_TAGS.posts],
+});
+
+export async function getPublishedSitemapPaths(): Promise<SitemapCmsEntry[]> {
+  return cachedSitemapPaths();
 }
 
 export async function safeSitemapEntries(): Promise<SitemapCmsEntry[]> {
@@ -186,34 +217,50 @@ type FooterDoc = {
   address?: string | null;
 };
 
-export async function getPublishedHeader(): Promise<HeaderDoc | null> {
+async function readPublishedHeader(): Promise<HeaderDoc | null> {
   const payload = await getPayloadClient();
-  const draft = await readDraftMode();
   const doc = (await payload.findGlobal({
     slug: "header",
     depth: 0,
-    draft,
-    overrideAccess: draft,
+    draft: false,
+    overrideAccess: false,
   })) as HeaderDoc | null;
   if (!doc) return null;
-  if (!draft && doc._status && doc._status !== "published") return null;
+  if (doc._status && doc._status !== "published") return null;
   const nav = (doc.nav ?? []).filter((item) => item?.label && item?.href);
   if (nav.length === 0) return null;
-  return doc;
+  return plainCmsValue(doc);
 }
 
-export async function getPublishedFooter(): Promise<FooterDoc | null> {
+const cachedPublishedHeader = unstable_cache(readPublishedHeader, ["cms-published-header"], {
+  revalidate: CMS_REVALIDATE_SECONDS,
+  tags: [CMS_CACHE_TAG, CMS_COLLECTION_TAGS.header],
+});
+
+export async function getPublishedHeader(): Promise<HeaderDoc | null> {
+  return cachedPublishedHeader();
+}
+
+async function readPublishedFooter(): Promise<FooterDoc | null> {
   const payload = await getPayloadClient();
-  const draft = await readDraftMode();
   const doc = (await payload.findGlobal({
     slug: "footer",
     depth: 0,
-    draft,
-    overrideAccess: draft,
+    draft: false,
+    overrideAccess: false,
   })) as FooterDoc | null;
   if (!doc) return null;
-  if (!draft && doc._status && doc._status !== "published") return null;
+  if (doc._status && doc._status !== "published") return null;
   const links = (doc.links ?? []).filter((item) => item?.label && item?.href);
   if (!doc.blurb && links.length === 0) return null;
-  return doc;
+  return plainCmsValue(doc);
+}
+
+const cachedPublishedFooter = unstable_cache(readPublishedFooter, ["cms-published-footer"], {
+  revalidate: CMS_REVALIDATE_SECONDS,
+  tags: [CMS_CACHE_TAG, CMS_COLLECTION_TAGS.footer],
+});
+
+export async function getPublishedFooter(): Promise<FooterDoc | null> {
+  return cachedPublishedFooter();
 }

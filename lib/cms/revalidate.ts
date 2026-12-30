@@ -1,7 +1,23 @@
-import { revalidatePath } from "next/cache";
-import type { CollectionAfterChangeHook, CollectionAfterDeleteHook } from "payload";
+import { revalidatePath, revalidateTag } from "next/cache";
+import type {
+  CollectionAfterChangeHook,
+  CollectionAfterDeleteHook,
+  GlobalAfterChangeHook,
+} from "payload";
 
+import { CMS_CACHE_TAG, CMS_COLLECTION_TAGS } from "./cache";
 import { normalizePath } from "./path";
+
+type CmsCollectionName = keyof typeof CMS_COLLECTION_TAGS;
+
+function expireCmsTag(collectionTag: string) {
+  try {
+    revalidateTag(CMS_CACHE_TAG, "max");
+    revalidateTag(collectionTag, "max");
+  } catch (error) {
+    console.error("[cms] revalidate tag failed", error);
+  }
+}
 
 function safeRevalidate(path: string | null | undefined) {
   if (!path || !path.startsWith("/")) return;
@@ -41,13 +57,34 @@ export function pathsToRevalidate(doc?: StatusDoc | null, previousDoc?: StatusDo
   return paths;
 }
 
-export const revalidatePublished: CollectionAfterChangeHook = ({ doc, previousDoc }) => {
-  for (const path of pathsToRevalidate(doc, previousDoc)) safeRevalidate(path);
-  return doc;
-};
+export function cmsAfterChange(collection: CmsCollectionName): CollectionAfterChangeHook {
+  return ({ doc, previousDoc, context }) => {
+    if (context?.disableRevalidate) return doc;
+    expireCmsTag(CMS_COLLECTION_TAGS[collection]);
+    for (const path of pathsToRevalidate(doc, previousDoc)) safeRevalidate(path);
+    return doc;
+  };
+}
 
-export const revalidateDeleted: CollectionAfterDeleteHook = ({ doc }) => {
-  const path = typeof doc?.path === "string" ? doc.path : undefined;
-  if (doc?._status === "published" || path) safeRevalidate(path);
-  return doc;
-};
+export function cmsAfterDelete(collection: CmsCollectionName): CollectionAfterDeleteHook {
+  return ({ doc, context }) => {
+    if (context?.disableRevalidate) return doc;
+    expireCmsTag(CMS_COLLECTION_TAGS[collection]);
+    const path = typeof doc?.path === "string" ? doc.path : undefined;
+    if (doc?._status === "published" || path) safeRevalidate(path);
+    return doc;
+  };
+}
+
+export function cmsAfterGlobalChange(global: CmsCollectionName): GlobalAfterChangeHook {
+  return ({ doc, context }) => {
+    if (context?.disableRevalidate) return doc;
+    expireCmsTag(CMS_COLLECTION_TAGS[global]);
+    try {
+      revalidatePath("/", "layout");
+    } catch (error) {
+      console.error("[cms] revalidate layout failed", error);
+    }
+    return doc;
+  };
+}

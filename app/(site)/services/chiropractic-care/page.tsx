@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import { ServiceSchema } from "@/components/seo/ServiceSchema";
@@ -74,7 +75,9 @@ const relatedConditions = [
   { label: "Myofascial Release", href: "/conditions-treated/myofascial-release/" },
 ];
 
-export default function ChiropracticCarePage() {
+export const revalidate = 3600;
+
+function ChiropracticCarePage() {
   return (
     <main className="bg-slate-50">
       <ServiceSchema
@@ -244,3 +247,5 @@ export default function ChiropracticCarePage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/services/chiropractic-care/", ChiropracticCarePage);

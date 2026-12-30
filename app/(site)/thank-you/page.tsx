@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import Link from "next/link";
@@ -15,7 +16,9 @@ export async function generateMetadata(): Promise<Metadata> {
 });
 }
 
-export default function ThankYouPage() {
+export const revalidate = 3600;
+
+function ThankYouPage() {
   return (
     <section className="relative isolate overflow-hidden bg-gradient-to-br from-brand-50 via-white to-brand-50 min-h-[80vh] flex items-center">
       <div
@@ -87,3 +90,5 @@ export default function ThankYouPage() {
     </section>
   );
 }
+
+export default withCmsPageSchema("/thank-you/", ThankYouPage);

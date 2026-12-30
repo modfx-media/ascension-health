@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { authenticated, publishedOrAuthenticated } from "./access";
 import { emptyStringToNull } from "./hooks";
+import { cmsAfterChange, cmsAfterDelete } from "../lib/cms/revalidate";
 import { collectionVersions } from "./versions";
 
 export const Categories: CollectionConfig = {
@@ -19,6 +20,8 @@ export const Categories: CollectionConfig = {
   versions: collectionVersions,
   hooks: {
     beforeValidate: [emptyStringToNull],
+    afterChange: [cmsAfterChange("categories")],
+    afterDelete: [cmsAfterDelete("categories")],
   },
   fields: [
     {

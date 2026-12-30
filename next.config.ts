@@ -38,6 +38,7 @@ const nextConfig: NextConfig = {
     "/admin/**/*": sharpTrace,
     "/api/**/*": sharpTrace,
     "/next/preview": sharpTrace,
+    "/next/draft": sharpTrace,
   },
   serverExternalPackages: [
     "pg",

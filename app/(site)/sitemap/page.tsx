@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import Link from "next/link";
@@ -125,7 +126,9 @@ const GROUPS: SitemapGroup[] = [
   },
 ];
 
-export default function SitemapPage() {
+export const revalidate = 3600;
+
+function SitemapPage() {
   return (
     <>
       <PageHero title="Sitemap" />
@@ -206,3 +209,5 @@ export default function SitemapPage() {
     </>
   );
 }
+
+export default withCmsPageSchema("/sitemap/", SitemapPage);

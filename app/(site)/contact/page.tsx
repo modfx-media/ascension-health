@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import Link from "next/link";
@@ -61,7 +62,9 @@ const INFO_CARDS = [
   },
 ];
 
-export default function ContactPage() {
+export const revalidate = 3600;
+
+function ContactPage() {
   return (
     <>
       <PageHero title="Contact Us" />
@@ -209,3 +212,5 @@ export default function ContactPage() {
     </>
   );
 }
+
+export default withCmsPageSchema("/contact/", ContactPage);

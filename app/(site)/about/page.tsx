@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import Link from "next/link";
@@ -67,7 +68,9 @@ const approach = [
   },
 ];
 
-export default function AboutPage() {
+export const revalidate = 3600;
+
+function AboutPage() {
   return (
     <main className="bg-slate-50">
       <PageHero title="About" />
@@ -298,3 +301,5 @@ export default function AboutPage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/about/", AboutPage);

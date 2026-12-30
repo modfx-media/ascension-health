@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import Link from "next/link";
@@ -36,7 +37,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const INTAKE_URL = "https://intake.helloinnate.com/";
 
-export default function OnlineFormsPage() {
+export const revalidate = 3600;
+
+function OnlineFormsPage() {
   return (
     <main className="bg-slate-50">
       <PageHero title="Online Forms" />
@@ -143,3 +146,5 @@ export default function OnlineFormsPage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/new-patients/online-forms/", OnlineFormsPage);

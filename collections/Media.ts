@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { authenticated } from "./access";
 import { emptyStringToNull } from "./hooks";
+import { cmsAfterChange, cmsAfterDelete } from "../lib/cms/revalidate";
 
 export const Media: CollectionConfig = {
   slug: "media",
@@ -20,6 +21,8 @@ export const Media: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [emptyStringToNull],
+    afterChange: [cmsAfterChange("media")],
+    afterDelete: [cmsAfterDelete("media")],
   },
   fields: [
     {

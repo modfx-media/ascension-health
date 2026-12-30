@@ -1,7 +1,7 @@
-import { cache } from "react";
-import { draftMode } from "next/headers";
+import { unstable_cache } from "next/cache";
 
 import { getAllPosts, type BlogPost } from "@/lib/blog";
+import { CMS_CACHE_TAG, CMS_COLLECTION_TAGS, CMS_REVALIDATE_SECONDS, plainCmsValue } from "./cache";
 import { getPayloadClient } from "./queries";
 import { withCMS } from "./safe";
 import {
@@ -14,17 +14,8 @@ import {
   type PublishedBlogPost,
 } from "./blog-post-map";
 
-async function readDraftMode(): Promise<boolean> {
-  try {
-    const draft = await draftMode();
-    return draft.isEnabled;
-  } catch {
-    return false;
-  }
-}
-
-const loadPayloadPosts = cache(async (): Promise<PayloadPostLike[]> => {
-  return withCMS(async () => {
+const cachedPublishedPosts = unstable_cache(
+  async (): Promise<PayloadPostLike[]> => {
     const payload = await getPayloadClient();
     const result = await payload.find({
       collection: "posts",
@@ -39,25 +30,33 @@ const loadPayloadPosts = cache(async (): Promise<PayloadPostLike[]> => {
         },
       },
     });
-    return (result.docs ?? []) as PayloadPostLike[];
-  }, []);
-});
+    return plainCmsValue((result.docs ?? []) as PayloadPostLike[]);
+  },
+  ["cms-published-posts"],
+  {
+    revalidate: CMS_REVALIDATE_SECONDS,
+    tags: [CMS_CACHE_TAG, CMS_COLLECTION_TAGS.posts],
+  },
+);
 
-async function mergedPosts(includeFuture: boolean): Promise<PublishedBlogPost[]> {
+async function loadPayloadPosts(): Promise<PayloadPostLike[]> {
+  return withCMS(() => cachedPublishedPosts(), []);
+}
+
+async function mergedPosts(): Promise<PublishedBlogPost[]> {
   const docs = await loadPayloadPosts();
   const now = new Date();
   const payloadPosts = docs
     .map((doc) => payloadDocToBlogPost(doc))
     .filter((post): post is PublishedBlogPost => Boolean(post))
-    .filter((post) => includeFuture || !isFuturePublished(post.publishedAt, now));
-  const local = getAllPosts().filter((post) => includeFuture || !isFuturePublished(post.publishedAt, now));
+    .filter((post) => !isFuturePublished(post.publishedAt, now));
+  const local = getAllPosts().filter((post) => !isFuturePublished(post.publishedAt, now));
   return mergeBlogPosts(local, payloadPosts);
 }
 
 /** Published Payload posts merged with local posts. Payload wins on slug. */
 export async function getPublicBlogPosts(): Promise<PublishedBlogPost[]> {
-  const draft = await readDraftMode();
-  return mergedPosts(draft);
+  return mergedPosts();
 }
 
 export async function getPublicBlogPost(slugOrPath: string): Promise<PublishedBlogPost | undefined> {
@@ -69,6 +68,6 @@ export async function getPublicBlogPost(slugOrPath: string): Promise<PublishedBl
 
 /** Sitemap entries: published, already live, and not marked noindex / excluded. */
 export async function getIndexableBlogPosts(): Promise<BlogPost[]> {
-  const posts = await mergedPosts(false);
+  const posts = await mergedPosts();
   return posts.filter(isIndexableBlogPost);
 }

@@ -184,16 +184,6 @@ export function cmsOnlyDocIsRenderable(doc: RoutedDocLike): doc is NonNullable<R
   return selectRoutedBody({ hasDesignedPage: false, doc }) !== "none";
 }
 
-/** Public visitors never see a draft. Draft mode can. */
-export function docVisibleForRequest<T extends { _status?: "draft" | "published" | null }>(
-  doc: T | null | undefined,
-  draftMode: boolean,
-): T | null {
-  if (!doc) return null;
-  if (!draftMode && doc._status && doc._status !== "published") return null;
-  return doc;
-}
-
 function patchOpenGraph(
   current: Metadata["openGraph"],
   patch: Record<string, unknown>,

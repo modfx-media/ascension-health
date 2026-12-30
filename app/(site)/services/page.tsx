@@ -1,3 +1,4 @@
+import { withCmsPageSchema } from "@/components/cms/CmsSchemaOverlay";
 import type { Metadata } from "next";
 import { withCmsMetadata } from "@/lib/cms/metadata";
 import Link from "next/link";
@@ -52,7 +53,9 @@ const ICONS: Record<string, React.ReactNode> = {
   "medical-weight-loss": <Scale className="h-6 w-6" />,
 };
 
-export default function ServicesPage() {
+export const revalidate = 3600;
+
+function ServicesPage() {
   return (
     <main className="bg-slate-50">
       <PageHero title="Services" />
@@ -144,3 +147,5 @@ export default function ServicesPage() {
     </main>
   );
 }
+
+export default withCmsPageSchema("/services/", ServicesPage);

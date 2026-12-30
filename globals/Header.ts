@@ -1,6 +1,7 @@
 import type { GlobalConfig } from "payload";
 import { authenticated } from "../collections/access";
 import { globalVersions } from "../collections/versions";
+import { cmsAfterGlobalChange } from "../lib/cms/revalidate";
 
 const linkFields = [
   { name: "label", type: "text" as const },
@@ -15,6 +16,9 @@ export const Header: GlobalConfig = {
     update: authenticated,
   },
   versions: globalVersions,
+  hooks: {
+    afterChange: [cmsAfterGlobalChange("header")],
+  },
   fields: [
     {
       name: "logo",
