@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
-import { connection } from "next/server";
+import { put, get } from "@vercel/blob";
 import {
   fiveStarReviews,
   googleReviewsMeta,
@@ -9,11 +9,13 @@ import {
   type GoogleReview,
   type GoogleReviewsMeta,
 } from "./reviews";
-import { isProductionBuild } from "./cms/safe";
 
 const REVIEWS_REVALIDATE_SECONDS = 60 * 60 * 24;
 const PLACES_TIMEOUT_MS = 5000;
 const PLACES_FIELD_MASK = "id,rating,userRatingCount,googleMapsUri,reviews";
+const BLOB_SNAPSHOT_PATH = "cache/google-reviews-last-good.json";
+const BLOB_WRITE_THROTTLE_MS = 60 * 60 * 24 * 1000; // 24h
+const BLOB_READ_TIMEOUT_MS = 3000;
 
 export type GoogleReviewsPayload = {
   reviews: GoogleReview[];
@@ -34,6 +36,14 @@ type PlacesDetailsResponse = {
   googleMapsUri?: string;
   reviews?: PlacesReview[];
   error?: { message?: string; status?: string };
+};
+
+export type GoogleReviewsSnapshot = {
+  rating: number;
+  reviewCount: number;
+  reviews: GoogleReview[];
+  meta: GoogleReviewsMeta;
+  fetchedAt: string;
 };
 
 function fallbackPayload(): GoogleReviewsPayload {
@@ -208,6 +218,116 @@ const cachedLiveGoogleReviews = unstable_cache(
   },
 );
 
+// ---------------------------------------------------------------------------
+// Blob snapshot helpers
+// ---------------------------------------------------------------------------
+
+let lastBlobWriteTimestamp = 0;
+
+function buildSnapshot(payload: GoogleReviewsPayload): GoogleReviewsSnapshot {
+  return {
+    rating: payload.meta.rating,
+    reviewCount: payload.meta.reviewCount,
+    reviews: payload.reviews,
+    meta: payload.meta,
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+function isValidSnapshot(value: unknown): value is GoogleReviewsSnapshot {
+  if (typeof value !== "object" || value === null) return false;
+  const obj = value as Record<string, unknown>;
+
+  if (
+    typeof obj.rating !== "number" || !Number.isFinite(obj.rating) ||
+    typeof obj.reviewCount !== "number" || !Number.isFinite(obj.reviewCount) ||
+    typeof obj.fetchedAt !== "string"
+  ) {
+    return false;
+  }
+
+  if (typeof obj.meta !== "object" || obj.meta === null) return false;
+  const meta = obj.meta as Record<string, unknown>;
+  if (typeof meta.reviewCount !== "number" || !Number.isFinite(meta.reviewCount)) return false;
+  if (typeof meta.rating !== "number" || !Number.isFinite(meta.rating)) return false;
+
+  if (!Array.isArray(obj.reviews) || obj.reviews.length === 0) return false;
+  for (const item of obj.reviews) {
+    if (typeof item !== "object" || item === null) return false;
+    const r = item as Record<string, unknown>;
+    if (typeof r.quote !== "string") return false;
+    if (typeof r.name !== "string") return false;
+  }
+
+  return true;
+}
+
+/**
+ * Persist a last-good snapshot to Vercel Blob.
+ * Throttled to at most once per 24h via module-level timestamp.
+ * Never throws; callers should await it so the write completes on Vercel.
+ */
+async function persistSnapshot(payload: GoogleReviewsPayload): Promise<void> {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return;
+
+  const now = Date.now();
+  if (now - lastBlobWriteTimestamp < BLOB_WRITE_THROTTLE_MS) return;
+
+  try {
+    const snapshot = buildSnapshot(payload);
+    await put(BLOB_SNAPSHOT_PATH, JSON.stringify(snapshot), {
+      access: "public",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: "application/json",
+    });
+    lastBlobWriteTimestamp = Date.now();
+  } catch {
+    // Swallow silently - a Blob write failure must not fail the request.
+  }
+}
+
+/**
+ * Read the last-good snapshot from Vercel Blob with a short timeout (~3s).
+ * Returns null if the token is missing, the blob 404s, or the shape is invalid.
+ */
+async function readSnapshot(): Promise<GoogleReviewsSnapshot | null> {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    const result = await Promise.race([
+      (async () => {
+        const res = await get(BLOB_SNAPSHOT_PATH, {
+          access: "public",
+          useCache: false,
+        });
+        if (!res || !("stream" in res) || !res.stream) return null;
+        return new Response(res.stream).text();
+      })().catch(() => null),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Blob read timeout")), BLOB_READ_TIMEOUT_MS);
+      }),
+    ]);
+
+    if (timer !== undefined) clearTimeout(timer);
+    if (!result) return null;
+
+    const parsed: unknown = JSON.parse(result);
+    if (!isValidSnapshot(parsed)) return null;
+
+    return parsed;
+  } catch {
+    if (timer !== undefined) clearTimeout(timer);
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Public API
+// ---------------------------------------------------------------------------
+
 /**
  * Places API (New), then 5-star reviews with text only.
  * Google returns at most 5 most-relevant reviews. Filter that set.
@@ -216,13 +336,26 @@ const cachedLiveGoogleReviews = unstable_cache(
 export const getDisplayedGoogleReviews = cache(
   async (): Promise<GoogleReviewsPayload> => {
     try {
-      return await cachedLiveGoogleReviews();
+      const payload = await cachedLiveGoogleReviews();
+
+      // Persist snapshot to Blob (throttled to once per 24h).
+      await persistSnapshot(payload);
+
+      return payload;
     } catch (error) {
       unstable_rethrow(error);
       console.error("Google Places reviews fetch error:", error);
-      if (!isProductionBuild()) {
-        await connection();
+
+      // Attempt to read the last-good snapshot from Blob.
+      const snapshot = await readSnapshot();
+      if (snapshot) {
+        return {
+          reviews: snapshot.reviews,
+          meta: snapshot.meta,
+        };
       }
+
+      // Designed static fallback - no dynamic APIs.
       return fallbackPayload();
     }
   },

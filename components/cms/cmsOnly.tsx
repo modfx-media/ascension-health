@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { isDesignedPath } from "@/lib/cms/designed-routes";
 import { mergeCmsMetadata, pageHasRealContent } from "@/lib/cms/mergeDesigned";
 import { findDocForMetadata, type CmsDoc } from "@/lib/cms/queries";
-import { cmsConfiguredForRequest, isProductionBuild, readCMS } from "@/lib/cms/safe";
+import { cmsConfiguredForRequest, readCMS } from "@/lib/cms/safe";
 import { CMSPageView } from "./CMSPageView";
 
 async function loadRenderableDoc(path: string): Promise<CmsDoc | null> {
@@ -15,9 +15,8 @@ async function loadRenderableDoc(path: string): Promise<CmsDoc | null> {
     if (!doc || !pageHasRealContent(doc)) return null;
     return doc;
   } catch (error) {
-    // A lookup error is not a missing document. Throwing keeps a 404 out of
-    // the ISR cache; during `next build` return null so the build can finish.
-    if (isProductionBuild()) return null;
+    // A lookup error is not a missing document. Rethrow so the build fails
+    // rather than baking a 404, and so ISR doesn't cache a false miss.
     throw error;
   }
 }
